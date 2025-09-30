@@ -11,11 +11,12 @@ pip install -U pip
 pip install django djangorestframework djangorestframework-simplejwt
 ```
 
-2. Run migrations and create superuser
+2. Run migrations
 ```bash
 python manage.py migrate
-python manage.py createsuperuser
 ```
+
+You can create an account via `POST /api/auth/register/` or from Django Admin at `/admin/` if you have an admin user.
 
 3. Run server
 ```bash
