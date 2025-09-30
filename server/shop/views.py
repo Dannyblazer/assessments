@@ -41,10 +41,74 @@ class CartItemViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return CartItem.objects.filter(user=self.request.user).select_related("product")
+        return (
+            CartItem.objects.filter(user=self.request.user)
+            .select_related("product")
+            .order_by("id")
+        )
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        user = request.user
+        product_id = request.data.get("product")
+        quantity = request.data.get("quantity")
+        try:
+            quantity = int(quantity)
+        except (TypeError, ValueError):
+            return Response({"detail": "Invalid quantity"}, status=status.HTTP_400_BAD_REQUEST)
+        if quantity <= 0:
+            return Response({"detail": "Quantity must be positive"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not product_id:
+            return Response({"detail": "Product is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            # Lock existing row if present to avoid race conditions
+            item = (
+                CartItem.objects.select_for_update()
+                .filter(user=user, product_id=product_id)
+                .first()
+            )
+            if item:
+                item.quantity = item.quantity + quantity
+                item.save()
+                serializer = self.get_serializer(item)
+                headers = self.get_success_headers(serializer.data)
+                return Response(serializer.data, status=status.HTTP_200_OK, headers=headers)
+            else:
+                serializer = self.get_serializer(data={"product": product_id, "quantity": quantity})
+                serializer.is_valid(raise_exception=True)
+                self.perform_create(serializer)
+                headers = self.get_success_headers(serializer.data)
+                return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def partial_update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        qty = request.data.get("quantity")
+        if qty is not None:
+            try:
+                qty = int(qty)
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid quantity"}, status=status.HTTP_400_BAD_REQUEST)
+            if qty <= 0:
+                instance.delete()
+                return Response(status=status.HTTP_204_NO_CONTENT)
+        return super().partial_update(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        qty = request.data.get("quantity")
+        if qty is not None:
+            try:
+                qty = int(qty)
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid quantity"}, status=status.HTTP_400_BAD_REQUEST)
+            if qty <= 0:
+                instance.delete()
+                return Response(status=status.HTTP_204_NO_CONTENT)
+        return super().update(request, *args, **kwargs)
 
 
 class OrderViewSet(viewsets.ReadOnlyModelViewSet):
