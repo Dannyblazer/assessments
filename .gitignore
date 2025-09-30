@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+db.sqlite3
+
+# Django
+staticfiles/
+
+# Flutter
+client/micro_commerce/.dart_tool/
+client/micro_commerce/.packages
+client/micro_commerce/build/
+client/micro_commerce/ios/
+client/micro_commerce/android/
+client/micro_commerce/linux/
+client/micro_commerce/web/.dart_tool/
+
+# OS
+.DS_Store
+Thumbs.db
+
