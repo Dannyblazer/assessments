@@ -16,7 +16,7 @@ source .venv/bin/activate
 pip install -U pip
 pip install django djangorestframework djangorestframework-simplejwt django-cors-headers
 python manage.py migrate
-python manage.py loaddata # optional if you add fixtures later
+python manage.py loaddata # optional if fixtures are available later
 python manage.py seed_demo  # creates admin and sample products
 python manage.py runserver 0.0.0.0:8000
 ```
@@ -50,5 +50,5 @@ python manage.py test
 ```
 
 ## Notes
-- Use Django admin at `/admin/` (admin/adminpass if seeded).
+- Use Django admin at `/admin/` (admin/adminpass if seeded as login creds).
 - SQLite by default; swap to Postgres in `core/settings.py` as needed.
